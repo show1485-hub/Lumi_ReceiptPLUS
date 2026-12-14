@@ -474,120 +474,118 @@ function latestAssistant(ctx) {
 }
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const fUSD = v => '$' + (Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(4));
+const fUSD = v => '$' + (Math.abs(v) >= 0.01 || v === 0 ? v.toFixed(2) : v.toFixed(4));
 const fTok = n => Number(n || 0).toLocaleString('ko-KR');
 const fKRW = v => '₩' + Math.round(v).toLocaleString('ko-KR') + '원';
 
 const ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 7h6M9 11h6M9 15h3"/></svg>';
 
 const CSS = `
-.lvr2{color:var(--lumiverse-text,#eee);font:13px/1.5 system-ui,-apple-system,sans-serif}
-.lvr2-card{background:var(--lumiverse-bg-elevated,#1d1d1d);border:1px solid var(--lumiverse-border,#3a3a3a);border-radius:16px;padding:16px 16px 14px;max-width:420px}
-.lvr2-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.lvr2-title{font-weight:700;font-size:15px;letter-spacing:-.2px;display:flex;align-items:center;gap:7px}
-.lvr2-badge{font-size:11px;font-weight:700;color:var(--lumiverse-primary,#c9a7ff);background:var(--lumiverse-fill-subtle,#2a2440);border:1px solid var(--lumiverse-border,#4a3f6b);padding:3px 10px;border-radius:999px;white-space:nowrap}
-.lvr2 table{width:100%;border-collapse:collapse}
-.lvr2 td{padding:6px 0;vertical-align:top}
-.lvr2 .k{color:var(--lumiverse-text-muted,#9aa3ae)}
-.lvr2 .v{text-align:right}
-.lvr2 .sub{color:var(--lumiverse-text-muted,#9aa3ae);font-size:12px;margin-left:5px}
-.lvr2 .usd{color:var(--lumiverse-text-muted,#9aa3ae);margin-left:6px}
-.lvr2 .sect{border-top:1px solid var(--lumiverse-border,#333)}
-.lvr2 .disc .k,.lvr2 .disc .v{color:var(--lumiverse-success,#5ad19a);font-weight:600}
-.lvr2-div{border-top:1px dashed var(--lumiverse-border,#4a4a4a);margin:10px 0 0}
-.lvr2-total{display:flex;align-items:baseline;justify-content:space-between;padding:12px 0 2px}
-.lvr2-total .k{color:var(--lumiverse-text,#eee);font-size:14px}
-.lvr2-total .big{font-size:27px;font-weight:700;letter-spacing:-.5px;line-height:1.1}
-.lvr2-total .krw{display:block;text-align:right;font-size:15px;font-weight:600;color:var(--lumiverse-text-muted,#9aa3ae)}
-.lvr2-fx{font-size:11px;color:var(--lumiverse-text-muted,#8a8a8a);margin-top:8px}
+.lvr2{font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif}
+.lvr2-wrap{padding:8px 2px}
+.lvr2-card{position:relative;max-width:420px;margin:0 auto;background:#fdfbff;border:3px solid #c3a9ec;color:#3a2d5c;padding:20px 18px 16px;-webkit-mask:radial-gradient(10px at 50% 0,#0000 96%,#000) top/26px 52%,radial-gradient(10px at 50% 100%,#0000 96%,#000) bottom/26px 52%;-webkit-mask-repeat:repeat-x;mask:radial-gradient(10px at 50% 0,#0000 96%,#000) top/26px 52% repeat-x,radial-gradient(10px at 50% 100%,#0000 96%,#000) bottom/26px 52% repeat-x}
+.lvr2-h{text-align:center}
+.lvr2-h b{font-size:21px;font-weight:800;letter-spacing:-.3px}
+.lvr2-h small{display:block;font-size:11.5px;letter-spacing:4px;color:#b3a6d4;font-weight:700;margin-top:3px}
+.lvr2-dash{border-top:2px dashed #ddd0f2;margin:12px 2px 14px}
+.lvr2-pill{display:flex;align-items:center;justify-content:space-between;background:#f1eafb;border-radius:14px;padding:11px 14px;margin-bottom:12px;gap:8px}
+.lvr2-k{color:#8a7bb8;font-weight:700;font-size:14px}
+.lvr2 table{width:100%;border-collapse:collapse;font-size:14px}
+.lvr2 .vv b{color:#2f2548}
+.lvr2 .mut{color:#a99cc4;font-size:13px}
+.lvr2-badge{background:#f3c33d;color:#5a4410;font-weight:800;font-size:12px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.lvr2-chip{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:7px;font-weight:800;vertical-align:middle;margin-right:4px}
+.lvr2-disc{display:flex;align-items:center;justify-content:space-between;background:#fbe2ee;border-radius:12px;padding:10px 14px;margin:12px 0 0;color:#d4568a;font-weight:800;font-size:14px}
+.lvr2-rule{border-top:3px solid #8a6ad0;margin:16px 2px 14px}
+.lvr2-total{display:flex;align-items:center;justify-content:space-between;background:#efe6fb;border-radius:14px;padding:10px 16px;gap:8px}
+.lvr2-total .lab{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800;color:#2f2548;white-space:nowrap}
+.lvr2-total .big{font-size:30px;font-weight:900;color:#f5c200;-webkit-text-stroke:1px #caa200}
+.lvr2-total .krw{font-size:15px;font-weight:700;color:#6b5e8c;margin-left:8px}
+.lvr2-fx{text-align:center;font-size:12px;color:#a99cc4;margin:10px 0 2px}
 .lvr2 details{margin-top:10px}
-.lvr2 summary{font-size:12px;color:var(--lumiverse-primary,#c9a7ff);cursor:pointer}
-.lvr2 details table{margin-top:8px;font-size:12px;color:var(--lumiverse-text-muted,#9aa3ae)}
-.lvr2-note{font-size:11.5px;color:var(--lumiverse-text-muted,#f5b84b);margin-top:8px}
-.lvr2-empty{color:var(--lumiverse-text-muted,#9aa3ae);padding:8px 2px}
-.lvr2-flexrow{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--lumiverse-text-muted,#9aa3ae)}
-.lvr2-flexrow input{width:64px;background:var(--lumiverse-fill,#181818);color:inherit;border:1px solid var(--lumiverse-border,#555);border-radius:7px;padding:4px 7px;font:inherit}
-.lvr2-flexrow button{background:var(--lumiverse-fill,#292929);color:inherit;border:1px solid var(--lumiverse-border,#555);border-radius:7px;padding:4px 10px;font:inherit;cursor:pointer}
+.lvr2 summary{list-style:none;display:flex;align-items:center;justify-content:space-between;background:#f1eafb;border-radius:12px;padding:9px 14px;font-size:13px;font-weight:700;color:#6b5e8c;cursor:pointer}
+.lvr2 summary::-webkit-details-marker{display:none}
+.lvr2 .rate{font-size:12.5px;color:#8a7bb8;padding:8px 6px 2px}
+.lvr2 .rate>div{display:flex;justify-content:space-between;padding:2px 0}
+.lvr2-foot{display:flex;align-items:flex-end;justify-content:space-between;margin-top:16px}
+.lvr2-bar{height:32px;flex:1;margin-right:10px;background:repeating-linear-gradient(90deg,#3a2d5c 0 2px,transparent 2px 4px,#3a2d5c 4px 7px,transparent 7px 9px,#3a2d5c 9px 11px,transparent 11px 14px,#3a2d5c 14px 17px,transparent 17px 19px)}
+.lvr2-flexset{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:#8a7bb8}
+.lvr2-flexset input{width:60px;background:#fff;color:#3a2d5c;border:1px solid #d9cdef;border-radius:7px;padding:4px 7px;font:inherit}
+.lvr2-flexset button{background:#efe6fb;color:#5a4e77;border:1px solid #d9cdef;border-radius:7px;padding:4px 10px;font:inherit;cursor:pointer}
+.lvr2-note{font-size:11.5px;color:#c98a2e;margin-top:8px;text-align:center}
+.lvr2-empty{color:#a99cc4;text-align:center;padding:10px 2px}
 `;
 
 function render(root, ctx, fx) {
   const m = latestAssistant(ctx);
   const flexPct = readFlexPct();
-  if (!m) { root.innerHTML = `<div class="lvr2"><div class="lvr2-card"><div class="lvr2-head"><span class="lvr2-title">${ICON}영수증</span></div><div class="lvr2-empty">아직 표시할 AI 응답이 없어요.</div></div></div>`; return; }
+  const card = body => `<div class="lvr2"><div class="lvr2-wrap"><div class="lvr2-card">${body}</div></div></div>`;
+  const head = `<div class="lvr2-h"><b>🧾 종량제 영수증</b><small>USAGE RECEIPT</small></div><div class="lvr2-dash"></div>`;
+
+  if (!m) { root.innerHTML = card(head + `<div class="lvr2-empty">아직 표시할 AI 응답이 없어요.</div>`); return; }
 
   const cc = charCounts(m);
   const raw = mapUsage(m);
   const g = raw && CALC.normalizeUsage(raw);
-
-  let inner = `<div class="lvr2-head"><span class="lvr2-title">${ICON}영수증</span>`;
   const flexed = g && isFlexTier(g);
-  if (flexed) inner += `<span class="lvr2-badge">⚡ flex</span>`;
-  inner += `</div>`;
 
-  // char-count rows (always available)
-  const charCell = cc.withJsx === cc.withoutJsx
-    ? `${fTok(cc.withJsx)}자`
-    : `<div>${fTok(cc.withoutJsx)}자<span class="sub">(JSX 제외)</span></div><div class="k">${fTok(cc.withJsx)}자<span class="sub">(JSX 포함)</span></div>`;
-
-  inner += `<table>`;
+  const modelName = g ? esc(g.model) : '—';
+  const badge = flexed ? `<span class="lvr2-badge">⚡FLEX</span>` : '';
+  let html = head
+    + `<div class="lvr2-pill"><span class="lvr2-k">✦ 모델</span><span style="display:flex;align-items:center;gap:9px;min-width:0"><b style="font-size:17px;color:#2f2548;overflow-wrap:anywhere">${modelName}</b>${badge}</span></div>`
+    + `<table><tr><td class="lvr2-k" style="vertical-align:top;white-space:nowrap">📄 글자수</td><td style="text-align:right" class="vv">`
+    + `<div><b>${fTok(cc.withoutJsx)}자</b> <span class="mut">(JSX 제외)</span></div>`
+    + `<div><b>${fTok(cc.withJsx)}자</b> <span class="mut">(JSX 포함)</span></div>`
+    + `</td></tr></table><div class="lvr2-dash"></div>`;
 
   if (!g) {
-    inner += `<tr><td class="k">모델</td><td class="v">—</td></tr>`;
-    inner += `<tr><td class="k">글자 수</td><td class="v">${charCell}</td></tr>`;
-    inner += `</table><div class="lvr2-note">이 응답의 토큰 사용량 정보가 아직 없어요. (생성 완료 후 표시)</div>`;
-    root.innerHTML = `<div class="lvr2"><div class="lvr2-card">${inner}</div></div>`;
-    return;
+    html += `<div class="lvr2-note">이 응답의 토큰 사용량 정보가 아직 없어요 (생성 완료 후 표시)</div>`;
+    root.innerHTML = card(html); return;
   }
 
   const { profile, cost } = quote(g);
   const noPrice = profile.priceSource === 'none';
-
-  inner += `<tr><td class="k">모델</td><td class="v">${esc(g.model)}</td></tr>`;
-  inner += `<tr><td class="k">글자 수</td><td class="v">${charCell}</td></tr>`;
-
-  const completion = Number(g.tokensCompletion || 0);
-  const reasoning = Number(g.tokensReasoning || 0);
-  const outRate = cost.rates.output;
+  const completion = Number(g.tokensCompletion || 0), reasoning = Number(g.tokensReasoning || 0), outRate = cost.rates.output;
   const reasoningCost = Math.max(0, cost.out - completion) * outRate / 1e6;
   const inputCost = cost.parts.input + cost.parts.read + cost.parts.write;
   const outputCost = cost.parts.output - reasoningCost;
   const subtotal = cost.total;
+  const u = v => noPrice ? '' : ` <span class="mut">(${fUSD(v)})</span>`;
 
-  const usd = v => noPrice ? '' : `<span class="usd">${fUSD(v)}</span>`;
-  inner += `<tr class="sect"><td class="k">입력</td><td class="v">${fTok(g.tokensPrompt)} 토큰${usd(inputCost)}</td></tr>`;
-  inner += `<tr><td class="k">출력</td><td class="v">${fTok(completion)} 토큰${usd(outputCost)}</td></tr>`;
-  if (reasoning > 0) inner += `<tr><td class="k">추론</td><td class="v">${fTok(reasoning)} 토큰${usd(reasoningCost)}</td></tr>`;
+  html += `<table>`
+    + `<tr><td style="padding:6px 0;white-space:nowrap"><span class="lvr2-chip" style="background:#dcebff;color:#3a76c9">→</span><b style="color:#5a4e77">입력</b></td><td style="text-align:right" class="vv"><b>${fTok(g.tokensPrompt)} 토큰</b>${u(inputCost)}</td></tr>`
+    + `<tr><td style="padding:6px 0;white-space:nowrap"><span class="lvr2-chip" style="background:#ffe0ee;color:#d45a8c">→</span><b style="color:#5a4e77">출력</b></td><td style="text-align:right" class="vv"><b>${fTok(completion)} 토큰</b>${u(outputCost)}</td></tr>`;
+  if (reasoning > 0) html += `<tr><td style="padding:6px 0;white-space:nowrap"><span class="lvr2-chip" style="background:#ece0ff">🧠</span><b style="color:#5a4e77">추론</b></td><td style="text-align:right" class="vv"><b>${fTok(reasoning)} 토큰</b>${u(reasoningCost)}</td></tr>`;
+  html += `</table>`;
 
   let finalUSD = subtotal;
   if (!noPrice && flexed && flexPct > 0 && subtotal > 0) {
     const discount = subtotal * flexPct / 100;
     finalUSD = subtotal - discount;
-    inner += `<tr class="disc"><td class="k">할인 <span style="font-weight:400">(−${flexPct}%)</span></td><td class="v">−${fUSD(discount)}</td></tr>`;
+    html += `<div class="lvr2-disc"><span>🏷️ 할인 (−${flexPct}%)</span><span>( − ${fUSD(discount)})</span></div>`;
   }
-  inner += `</table>`;
 
-  inner += `<div class="lvr2-div"></div>`;
+  html += `<div class="lvr2-rule"></div>`;
   if (noPrice) {
-    inner += `<div class="lvr2-note">이 모델은 단가표에 없어 「단가 미확인」이에요. 토큰·글자 수만 표시돼요.</div>`;
+    html += `<div class="lvr2-note">이 모델은 단가표에 없어 「단가 미확인」이에요. 토큰·글자 수만 표시돼요.</div>`;
   } else {
     const krw = finalUSD * fx;
-    inner += `<div class="lvr2-total"><span class="k">총</span><span><span class="big">${fUSD(finalUSD)}</span><span class="krw">${fKRW(krw)}</span></span></div>`;
-    inner += `<div class="lvr2-fx">* USD 1 = ${fKRW(fx)} (실시간 환율 반영)</div>`;
-    inner += `<details><summary><span style="vertical-align:1px">▸</span> 오픈라우터 실시간 단가</summary><table>`
-      + `<tr><td>입력 단가</td><td style="text-align:right">$${(+cost.rates.input).toFixed(3)} / 1M</td></tr>`
-      + (cost.read > 0 ? `<tr><td>캐시 읽기</td><td style="text-align:right">$${(+cost.rates.read).toFixed(3)} / 1M</td></tr>` : '')
-      + `<tr><td>출력 단가</td><td style="text-align:right">$${(+cost.rates.output).toFixed(3)} / 1M</td></tr>`
-      + `</table></details>`;
-    if (profile.referencePricing) inner += `<div class="lvr2-note">공식 Standard 단가 기준 참고 예상액이에요.</div>`;
+    html += `<div class="lvr2-total"><span class="lab">🪙 총</span><span><b class="big">${fUSD(finalUSD)}</b><span class="krw">(${fKRW(krw)})</span></span></div>`;
+    html += `<div class="lvr2-fx">* USD 1 = ₩${fx.toLocaleString('ko-KR', { maximumFractionDigits: 2 })} 원 (실시간 환율 반영)</div>`;
   }
 
-  // flex % control
-  inner += `<div class="lvr2-flexrow"><span>Flex 할인율</span><input data-lvr2="flex" type="number" min="0" max="100" step="any" value="${flexPct}"><span>%</span><button data-lvr2="save">저장</button></div>`;
+  html += `<details><summary><span>⌄ 오픈라우터 실시간 단가 적용</span><span style="color:#8a7bb8">⤢</span></summary><div class="rate">`;
+  if (!noPrice) html += `<div><span>입력 단가</span><span>$${(+cost.rates.input).toFixed(3)} / 1M</span></div>`
+    + (cost.read > 0 ? `<div><span>캐시 읽기</span><span>$${(+cost.rates.read).toFixed(3)} / 1M</span></div>` : '')
+    + `<div><span>출력 단가</span><span>$${(+cost.rates.output).toFixed(3)} / 1M</span></div>`;
+  if (profile.referencePricing) html += `<div style="color:#c98a2e">공식 Standard 단가 기준 참고 예상액</div>`;
+  html += `<div class="lvr2-flexset"><span>Flex 할인율</span><input data-lvr2="flex" type="number" min="0" max="100" step="any" value="${flexPct}"><span>%</span><button data-lvr2="save">저장</button></div>`;
+  html += `</div></details>`;
 
-  root.innerHTML = `<div class="lvr2"><div class="lvr2-card">${inner}</div></div>`;
+  html += `<div class="lvr2-foot"><div class="lvr2-bar"></div><span style="font-size:24px">🐱</span></div>`;
 
-  const input = root.querySelector('[data-lvr2="flex"]');
-  const save = root.querySelector('[data-lvr2="save"]');
+  root.innerHTML = card(html);
+  const input = root.querySelector('[data-lvr2="flex"]'), save = root.querySelector('[data-lvr2="save"]');
   if (save && input) save.onclick = () => { const v = Number(input.value); if (Number.isFinite(v) && v >= 0 && v <= 100) { writeFlexPct(v); draw(ctx, root); } };
 }
 
