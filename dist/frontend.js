@@ -459,18 +459,29 @@ function charCounts(m) {
   return { withJsx: [...text].length, withoutJsx: [...stripped].length };
 }
 
-function latestAssistant(ctx) {
+function assistantRows(ctx) {
   let chatId = null;
   try { chatId = ctx.getActiveChat().chatId || null; } catch {}
   let rows = [];
   try { rows = ctx.messages.getRecent(50) || []; } catch {}
-  rows = rows.filter(m => !chatId || m.chat_id === chatId);
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const m = rows[i];
-    if (m.is_user === true || m.is_system === true) continue;
-    return m;
-  }
-  return null;
+  return rows.filter(m => (!chatId || m.chat_id === chatId) && m.is_user !== true && m.is_system !== true);
+}
+function latestAssistant(ctx) {
+  const rows = assistantRows(ctx);
+  return rows.length ? rows[rows.length - 1] : null;
+}
+// When the user taps a per-message receipt button we pin that message id; the
+// panel then shows that message instead of the latest. Cleared on chat change.
+let selectedId = null;
+function pickMessage(ctx) {
+  const rows = assistantRows(ctx);
+  if (selectedId) { const hit = rows.find(m => m.id === selectedId); if (hit) return hit; }
+  return rows.length ? rows[rows.length - 1] : null;
+}
+function isPinned(ctx) {
+  if (!selectedId) return false;
+  const rows = assistantRows(ctx);
+  return rows.length > 0 && rows[rows.length - 1].id !== selectedId && rows.some(m => m.id === selectedId);
 }
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -514,13 +525,18 @@ const CSS = `
 .lvr2-flexset button{background:#efe6fb;color:#5a4e77;border:1px solid #d9cdef;border-radius:7px;padding:4px 10px;font:inherit;cursor:pointer}
 .lvr2-note{font-size:11.5px;color:#c98a2e;margin-top:8px;text-align:center}
 .lvr2-empty{color:#a99cc4;text-align:center;padding:10px 2px}
+.lvr2-msgbtn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:5px;border:0;border-radius:7px;background:transparent;color:var(--lumiverse-text-muted,#9aa3ae);cursor:pointer;vertical-align:middle;flex:none}
+.lvr2-msgbtn:hover{background:var(--lumiverse-fill-hover,#ffffff22);color:var(--lumiverse-primary,#c9a7ff)}
+.lvr2-msgbtn svg{width:18px;height:18px}
 `;
 
 function render(root, ctx, fx) {
-  const m = latestAssistant(ctx);
+  const m = pickMessage(ctx);
   const flexPct = readFlexPct();
   const card = body => `<div class="lvr2"><div class="lvr2-wrap"><div class="lvr2-card">${body}</div></div></div>`;
-  const head = `<div class="lvr2-h"><b>🧾 종량제 영수증</b><small>USAGE RECEIPT</small></div><div class="lvr2-dash"></div>`;
+  const pinned = isPinned(ctx);
+  const resetChip = pinned ? `<div style="text-align:center;margin-bottom:10px"><span data-lvr2="reset" style="display:inline-block;font-size:12px;color:#8a7bb8;background:#f1eafb;border:1px solid #d9cdef;border-radius:999px;padding:4px 12px;cursor:pointer">↻ 최신 메시지 보기</span></div>` : '';
+  const head = `<div class="lvr2-h"><b>🧾 종량제 영수증</b><small>USAGE RECEIPT</small></div><div class="lvr2-dash"></div>` + resetChip;
 
   if (!m) { root.innerHTML = card(head + `<div class="lvr2-empty">아직 표시할 AI 응답이 없어요.</div>`); return; }
 
@@ -597,6 +613,8 @@ function render(root, ctx, fx) {
   root.innerHTML = card(html);
   const input = root.querySelector('[data-lvr2="flex"]'), save = root.querySelector('[data-lvr2="save"]');
   if (save && input) save.onclick = () => { const v = Number(input.value); if (Number.isFinite(v) && v >= 0 && v <= 100) { writeFlexPct(v); draw(ctx, root); } };
+  const reset = root.querySelector('[data-lvr2="reset"]');
+  if (reset) reset.onclick = () => { selectedId = null; draw(ctx, root); };
 }
 
 let lastFx = 1325;
@@ -641,14 +659,46 @@ export function setup(ctx) {
     }
   } catch {}
 
-  try { offs.push(ctx.state.subscribe('chat.active', redraw)); } catch {}
+  // Per-message receipt button, injected next to each assistant message's
+  // action buttons (edit/delete/copy/anchor). Tapping it pins that message and
+  // opens the receipt panel for it.
+  const MSG_SEL = '[data-component="BubbleMessage"],[data-component="MinimalMessage"]';
+  const openFor = id => { selectedId = id; try { tab && tab.activate && tab.activate(); } catch {} redraw(); };
+  function injectButtons() {
+    try {
+      doc.querySelectorAll(MSG_SEL).forEach(cardEl => {
+        if (cardEl.dataset.part === 'user') return;
+        const id = cardEl.dataset.messageId;
+        if (!id) return;
+        const mount = cardEl.querySelector('[data-spindle-mount="message_footer"]') || cardEl;
+        if (mount.querySelector('.lvr2-msgbtn')) return;
+        const b = doc.createElement('button');
+        b.className = 'lvr2-msgbtn';
+        b.type = 'button';
+        b.title = '영수증';
+        b.setAttribute('aria-label', '영수증');
+        b.innerHTML = ICON;
+        b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openFor(id); });
+        mount.appendChild(b);
+      });
+    } catch {}
+  }
+  let scanQueued = false;
+  const scheduleScan = () => { if (scanQueued) return; scanQueued = true; queueMicrotask(() => { scanQueued = false; injectButtons(); }); };
+  let obs = null;
+  try { obs = new MutationObserver(scheduleScan); obs.observe(doc.body, { childList: true, subtree: true }); } catch {}
+
+  try { offs.push(ctx.state.subscribe('chat.active', () => { selectedId = null; redraw(); scheduleScan(); })); } catch {}
   for (const ev of ['GENERATION_ENDED', 'GENERATION_METRICS_READY', 'MESSAGE_SWIPED', 'MESSAGE_EDITED', 'MESSAGE_DELETED']) {
-    try { offs.push(ctx.events.on(ev, redraw)); } catch {}
+    try { offs.push(ctx.events.on(ev, () => { redraw(); scheduleScan(); })); } catch {}
   }
 
   redraw();
+  injectButtons();
 
   return () => {
+    try { obs && obs.disconnect(); } catch {}
+    try { doc.querySelectorAll('.lvr2-msgbtn').forEach(b => b.remove()); } catch {}
     for (const off of offs) { try { off && off(); } catch {} }
     for (const h of handles.reverse()) { try { h.destroy && h.destroy(); } catch {} }
     try { style.remove(); } catch {}
