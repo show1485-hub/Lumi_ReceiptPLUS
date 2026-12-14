@@ -424,6 +424,14 @@ function readFlexPct() {
 }
 function writeFlexPct(v) { try { localStorage.setItem(LS_FLEX, String(v)); } catch {} }
 
+// Manual per-model flex override. OpenRouter does not reliably tag a flex run in
+// the usage metadata (no :flex model suffix, serviceTier often empty/"standard"),
+// so auto-detection can miss it. This lets the user force flex for a given model.
+const LS_FLEXMODELS = 'lvr2:flexmodels';
+function flexModels() { try { const o = JSON.parse(localStorage.getItem(LS_FLEXMODELS) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } }
+function isManualFlex(model) { return !!flexModels()[String(model || '')]; }
+function setManualFlex(model, on) { try { const o = flexModels(); if (on) o[String(model)] = true; else delete o[String(model)]; localStorage.setItem(LS_FLEXMODELS, JSON.stringify(o)); } catch {} }
+
 async function fxRate() {
   try { const c = JSON.parse(localStorage.getItem(LS_FX) || 'null'); if (c && c.rate > 0 && Date.now() - c.at < 12 * 3600 * 1000) return c.rate; } catch {}
   if (netFetch) {
@@ -523,6 +531,9 @@ const CSS = `
 .lvr2-flexset{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:#8a7bb8}
 .lvr2-flexset input{width:60px;background:#fff;color:#3a2d5c;border:1px solid #d9cdef;border-radius:7px;padding:4px 7px;font:inherit}
 .lvr2-flexset button{background:#efe6fb;color:#5a4e77;border:1px solid #d9cdef;border-radius:7px;padding:4px 10px;font:inherit;cursor:pointer}
+.lvr2-detect{font-size:11.5px;color:#a99cc4;margin-top:10px}
+.lvr2-mflex{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12px;color:#5a4e77;cursor:pointer;overflow-wrap:anywhere}
+.lvr2-mflex input{width:auto;margin:0;flex:none}
 .lvr2-note{font-size:11.5px;color:#c98a2e;margin-top:8px;text-align:center}
 .lvr2-empty{color:#a99cc4;text-align:center;padding:10px 2px}
 .lvr2-msgbtn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:5px;border:0;border-radius:7px;background:transparent;color:var(--lumiverse-text-muted,#9aa3ae);cursor:pointer;vertical-align:middle;flex:none}
@@ -543,7 +554,7 @@ function render(root, ctx, fx) {
   const cc = charCounts(m);
   const raw = mapUsage(m);
   const g = raw && CALC.normalizeUsage(raw);
-  const flexed = g && isFlexTier(g);
+  const flexed = g && (isFlexTier(g) || isManualFlex(g.model));
 
   const modelName = g ? esc(g.model) : '—';
   const badge = flexed ? `<span class="lvr2-badge">⚡FLEX</span>` : '';
@@ -605,7 +616,10 @@ function render(root, ctx, fx) {
     + (cost.read > 0 ? `<div><span>캐시 읽기</span><span>$${(+cost.rates.read).toFixed(3)} / 1M</span></div>` : '')
     + `<div><span>출력 단가</span><span>$${(+cost.rates.output).toFixed(3)} / 1M</span></div>`;
   if (profile.referencePricing) html += `<div style="color:#c98a2e">공식 Standard 단가 기준 참고 예상액</div>`;
+  const autoFlex = isFlexTier(g);
+  html += `<div class="lvr2-detect">감지된 티어: ${esc(g.serviceTier || '표준(미표기)')}${autoFlex ? ' · flex 자동감지됨' : ''}</div>`;
   html += `<div class="lvr2-flexset"><span>Flex 할인율</span><input data-lvr2="flex" type="number" min="0" max="100" step="any" value="${flexPct}"><span>%</span><button data-lvr2="save">저장</button></div>`;
+  if (!autoFlex) html += `<label class="lvr2-mflex"><input type="checkbox" data-lvr2="manualflex" ${isManualFlex(g.model) ? 'checked' : ''}>이 모델을 flex로 취급 (${esc(g.model)})</label>`;
   html += `</div></details>`;
 
   html += `<div class="lvr2-foot"><div class="lvr2-bar"></div><span style="font-size:15px;color:#9a84cf;font-weight:700;white-space:nowrap;letter-spacing:1px">/ᐠ˵- ⩊ -˵マ</span></div>`;
@@ -615,6 +629,8 @@ function render(root, ctx, fx) {
   if (save && input) save.onclick = () => { const v = Number(input.value); if (Number.isFinite(v) && v >= 0 && v <= 100) { writeFlexPct(v); draw(ctx, root); } };
   const reset = root.querySelector('[data-lvr2="reset"]');
   if (reset) reset.onclick = () => { selectedId = null; draw(ctx, root); };
+  const mflex = root.querySelector('[data-lvr2="manualflex"]');
+  if (mflex && g) mflex.onchange = () => { setManualFlex(g.model, mflex.checked); draw(ctx, root); };
 }
 
 let lastFx = 1325;
