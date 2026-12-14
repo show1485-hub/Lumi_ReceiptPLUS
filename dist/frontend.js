@@ -545,11 +545,24 @@ function render(root, ctx, fx) {
 
   const { profile, cost } = quote(g);
   const noPrice = profile.priceSource === 'none';
-  const completion = Number(g.tokensCompletion || 0), reasoning = Number(g.tokensReasoning || 0), outRate = cost.rates.output;
-  const reasoningCost = Math.max(0, cost.out - completion) * outRate / 1e6;
-  const inputCost = cost.parts.input + cost.parts.read + cost.parts.write;
-  const outputCost = cost.parts.output - reasoningCost;
-  const subtotal = cost.total;
+  // Standard list-price reference (far-future timestamp picks the post-promotion
+  // standard preset). Comparing it to the effective cost surfaces a maker's own
+  // model discount (e.g. introductory/promo rates) — not only flex.
+  const gRef = { ...g, messageTimestamp: 4102444800000 };
+  const profRef = CALC.resolveProfile({ currency: 'USD', adjustment: 'none', cacheTtl: '5m', profiles: {} }, gRef);
+  const costRef = CALC.compute(gRef, profRef);
+  const disp = profRef.priceSource !== 'none' ? costRef : cost;
+
+  const completion = Number(g.tokensCompletion || 0), reasoning = Number(g.tokensReasoning || 0), outRate = disp.rates.output;
+  const reasoningCost = Math.max(0, disp.out - completion) * outRate / 1e6;
+  const inputCost = disp.parts.input + disp.parts.read + disp.parts.write;
+  const outputCost = disp.parts.output - reasoningCost;
+  const stdCost = disp.total;                                   // list price
+  const effCost = cost.total;                                   // maker's effective (promo/off-peak) price
+  const flexFactor = (flexed && flexPct > 0) ? (1 - flexPct / 100) : 1;
+  const finalUSD = effCost * flexFactor;                        // after maker discount + flex
+  const discountAmt = stdCost - finalUSD;
+  const discountPct = stdCost > 0 ? Math.round((1 - finalUSD / stdCost) * 100) : 0;
   const u = v => noPrice ? '' : ` <span class="mut">(${fUSD(v)})</span>`;
 
   html += `<table>`
@@ -558,11 +571,8 @@ function render(root, ctx, fx) {
   if (reasoning > 0) html += `<tr><td style="padding:6px 0;white-space:nowrap"><span class="lvr2-chip" style="background:#ece0ff">🧠</span><b style="color:#5a4e77">추론</b></td><td style="text-align:right" class="vv"><b>${fTok(reasoning)} 토큰</b>${u(reasoningCost)}</td></tr>`;
   html += `</table>`;
 
-  let finalUSD = subtotal;
-  if (!noPrice && flexed && flexPct > 0 && subtotal > 0) {
-    const discount = subtotal * flexPct / 100;
-    finalUSD = subtotal - discount;
-    html += `<div class="lvr2-disc"><span>🏷️ 할인 (−${flexPct}%)</span><span>( − ${fUSD(discount)})</span></div>`;
+  if (!noPrice && discountPct > 0 && discountAmt > 5e-7) {
+    html += `<div class="lvr2-disc"><span>🏷️ 할인 (−${discountPct}%)</span><span>( − ${fUSD(discountAmt)})</span></div>`;
   }
 
   html += `<div class="lvr2-rule"></div>`;
@@ -582,7 +592,7 @@ function render(root, ctx, fx) {
   html += `<div class="lvr2-flexset"><span>Flex 할인율</span><input data-lvr2="flex" type="number" min="0" max="100" step="any" value="${flexPct}"><span>%</span><button data-lvr2="save">저장</button></div>`;
   html += `</div></details>`;
 
-  html += `<div class="lvr2-foot"><div class="lvr2-bar"></div><span style="font-size:24px">🐱</span></div>`;
+  html += `<div class="lvr2-foot"><div class="lvr2-bar"></div><span style="font-size:15px;color:#9a84cf;font-weight:700;white-space:nowrap;letter-spacing:1px">/ᐠ˵- ⩊ -˵マ</span></div>`;
 
   root.innerHTML = card(html);
   const input = root.querySelector('[data-lvr2="flex"]'), save = root.querySelector('[data-lvr2="save"]');
