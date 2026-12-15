@@ -539,6 +539,14 @@ const CSS = `
 .lvr2-msgbtn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:5px;border:0;border-radius:7px;background:transparent;color:var(--lumiverse-text-muted,#9aa3ae);cursor:pointer;vertical-align:middle;flex:none}
 .lvr2-msgbtn:hover{background:var(--lumiverse-fill-hover,#ffffff22);color:var(--lumiverse-primary,#c9a7ff)}
 .lvr2-msgbtn svg{width:18px;height:18px}
+.lvr2-ov{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(24,16,44,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:18px;box-sizing:border-box}
+.lvr2-ov.open{display:flex}
+.lvr2-ov-sheet{position:relative;width:min(440px,100%);max-height:88vh;overflow:auto;animation:lvr2pop .18s ease;-webkit-overflow-scrolling:touch}
+.lvr2-ov-sheet::-webkit-scrollbar{width:0}
+.lvr2-ov-sheet .lvr2-wrap{padding:0}
+.lvr2-ov-x{position:absolute;top:14px;right:14px;z-index:3;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:#efe6fb;color:#6b5e8c;font-size:16px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.lvr2-ov-x:hover{background:#e3d5f7}
+@keyframes lvr2pop{from{transform:scale(.96) translateY(6px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
 `;
 
 function render(root, ctx, fx) {
@@ -647,7 +655,40 @@ export function setup(ctx) {
   doc.head.append(style);
 
   const panel = doc.createElement('div');
-  const redraw = () => { try { draw(ctx, panel); } catch {} };
+
+  // Floating popup overlay — the receipt pops up over the chat instead of
+  // switching to the drawer tab. The drawer tab stays registered as a full view.
+  const overlay = doc.createElement('div');
+  overlay.className = 'lvr2-ov';
+  const sheet = doc.createElement('div');
+  sheet.className = 'lvr2-ov-sheet';
+  const closeBtn = doc.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'lvr2-ov-x';
+  closeBtn.setAttribute('aria-label', '닫기');
+  closeBtn.textContent = '✕';
+  const popupBody = doc.createElement('div');
+  sheet.append(closeBtn, popupBody);
+  overlay.append(sheet);
+  doc.body.append(overlay);
+
+  let popupOpen = false;
+  const closePopup = () => { popupOpen = false; overlay.classList.remove('open'); };
+  const openPopup = id => {
+    if (id !== undefined) selectedId = id;
+    popupOpen = true;
+    overlay.classList.add('open');
+    try { draw(ctx, popupBody); } catch {}
+  };
+  closeBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); closePopup(); });
+  overlay.addEventListener('click', e => { if (e.target === overlay) closePopup(); });
+  const onKey = e => { if (e.key === 'Escape' && popupOpen) closePopup(); };
+  doc.addEventListener('keydown', onKey);
+
+  const redraw = () => {
+    try { draw(ctx, panel); } catch {}
+    if (popupOpen) { try { draw(ctx, popupBody); } catch {} }
+  };
 
   const handles = [];
   const offs = [];
@@ -668,10 +709,10 @@ export function setup(ctx) {
   } catch {}
 
   try {
-    if (typeof tab?.activate === 'function' && typeof ctx.ui?.registerInputBarAction === 'function') {
+    if (typeof ctx.ui?.registerInputBarAction === 'function') {
       const action = ctx.ui.registerInputBarAction({ id: 'lv-receipt2-open', label: '토큰 영수증', iconSvg: ICON });
       handles.push(action);
-      if (typeof action.onClick === 'function') offs.push(action.onClick(() => { try { tab.activate(); redraw(); } catch {} }));
+      if (typeof action.onClick === 'function') offs.push(action.onClick(() => { try { openPopup(null); } catch {} }));
     }
   } catch {}
 
@@ -679,7 +720,7 @@ export function setup(ctx) {
   // action buttons (edit/delete/copy/anchor). Tapping it pins that message and
   // opens the receipt panel for it.
   const MSG_SEL = '[data-component="BubbleMessage"],[data-component="MinimalMessage"]';
-  const openFor = id => { selectedId = id; try { tab && tab.activate && tab.activate(); } catch {} redraw(); };
+  const openFor = id => { openPopup(id); };
   function injectButtons() {
     try {
       doc.querySelectorAll(MSG_SEL).forEach(cardEl => {
@@ -714,6 +755,8 @@ export function setup(ctx) {
 
   return () => {
     try { obs && obs.disconnect(); } catch {}
+    try { doc.removeEventListener('keydown', onKey); } catch {}
+    try { overlay.remove(); } catch {}
     try { doc.querySelectorAll('.lvr2-msgbtn').forEach(b => b.remove()); } catch {}
     for (const off of offs) { try { off && off(); } catch {} }
     for (const h of handles.reverse()) { try { h.destroy && h.destroy(); } catch {} }
