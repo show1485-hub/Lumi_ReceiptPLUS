@@ -71,6 +71,10 @@ function createTokenCostReceiptPresetDefinitions(){
       {id:'kimi-k3',label:'Kimi K3',input:3,read:.3,write:3,write1h:6,output:15,adjustment:'subtract-both',currency:'USD'},
       {id:'kimi-k2.6',label:'Kimi K2.6',input:.95,read:.16,write:0,output:4,adjustment:'subtract-read',currency:'USD'},
     ]},
+    { label:'Amazon', items:[
+      // Amazon Ergo (amazon/ergo-1.0) — OpenRouter 게시 요금(헤더/Floor=Chutes, 25% 할인 반영), 2026-12-17 기준. 입력/출력/캐시읽기 1M당 USD.
+      {id:'amazon-ergo-1.0',modelIds:['amazon/ergo-1.0','ergo-1.0','ergo'],label:'Amazon Ergo',input:.6375,read:.02136,write:0,output:1.988,adjustment:'subtract-read',currency:'USD'},
+    ]},
   ];
   const PRESETS = PRESET_GROUPS.flatMap(group=>group.items);
   const DEEPSEEK_V4_RATES = {
