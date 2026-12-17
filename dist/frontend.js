@@ -20,8 +20,8 @@ function createTokenCostReceiptPresetDefinitions(){
       // Announcement dates only; UTC date boundaries are estimates. No confirmed post-promotion rate yet.
       {id:'gpt-5.6-sol-original',modelIds:['gpt-5.6-sol','gpt-5.6'],label:'GPT-5.6 Sol (2026-08-21 이전)',input:5,read:.5,write:6.25,write12h:12.5,output:30,adjustment:'subtract-both',activeUntil:'2026-08-21',currency:'USD'},
       {id:'gpt-5.6-sol',modelIds:['gpt-5.6-sol','gpt-5.6'],label:'GPT-5.6 Sol (2026-08-21–11-30 프로모션)',input:4,read:.4,write:5,write12h:10,output:20,adjustment:'subtract-both',activeFrom:'2026-08-21',activeUntil:'2026-12-01',currency:'USD'},
-      // 프로모션 종료(2026-12-01) 후 표준가 미공개 상태라, 프로모션 이전 표준가로 복귀시킨 잠정값. 실제 공개가 확인되면 교체 필요.
-      {id:'gpt-5.6-sol-standard',modelIds:['gpt-5.6-sol','gpt-5.6'],label:'GPT-5.6 Sol (2026-12-01부터·잠정)',input:5,read:.5,write:6.25,write12h:12.5,output:30,adjustment:'subtract-both',activeFrom:'2026-12-01',currency:'USD'},
+      // 프로모션 종료(2026-12-01) 후 표준가: 입력 $5 / 출력 $30 (사용자 확인, 2026-12-17). 프로모션 이전 표준가와 동일.
+      {id:'gpt-5.6-sol-standard',modelIds:['gpt-5.6-sol','gpt-5.6'],label:'GPT-5.6 Sol (2026-12-01부터)',input:5,read:.5,write:6.25,write12h:12.5,output:30,adjustment:'subtract-both',activeFrom:'2026-12-01',currency:'USD'},
       {id:'gpt-5.6-luna',label:'GPT-5.6 Luna',input:.2,read:.02,write:.25,write12h:0.5,output:1.2,adjustment:'subtract-both',currency:'USD'},
       {id:'gpt-5.5',label:'GPT-5.5',input:5,read:.5,write:0,output:30,adjustment:'subtract-read',currency:'USD'},
       {id:'gpt-5.4',label:'GPT-5.4',input:2.5,read:.25,write:0,output:15,adjustment:'subtract-read',currency:'USD'},
