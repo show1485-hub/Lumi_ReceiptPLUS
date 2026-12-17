@@ -267,7 +267,7 @@ function createTokenCostReceiptCalculator(defs){
     const model=pricingModel(g.model);
     const at=g.messageTimestamp!=null&&Number.isFinite(Number(g.messageTimestamp))?Number(g.messageTimestamp):Date.now();
     const candidates=PRESETS.flatMap(p=>(p.modelIds||[p.modelId||p.id]).map(modelId=>({p,modelId})));
-    const exact=candidates.find(({p,modelId})=>model===modelId&&presetIsActive(p,at));
+    const exact=candidates.find(({p,modelId})=>model.replace(/\./g,'-')===modelId.replace(/\./g,'-')&&presetIsActive(p,at));
     if(exact) return exact.p;
     // This newly listed model must not fall through to the pre-existing GPT-6 Astra fallback.
     // Match named model families and dated aliases before broad legacy fallbacks.
