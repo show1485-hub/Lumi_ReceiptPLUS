@@ -586,7 +586,7 @@ function render(root, ctx, fx) {
     + `<div class="lvr2-pill"><span class="lvr2-k">✦ 모델</span><span style="display:flex;align-items:center;gap:9px;min-width:0"><b style="font-size:17px;color:#2f2548;overflow-wrap:anywhere">${modelName}</b>${badge}</span></div>`
     + `<table>`
     + `<tr><td class="lvr2-k" style="white-space:nowrap">📄 총 글자수</td><td style="text-align:right" class="vv"><b>${fTok(cc.withJsx)}</b>자</td></tr>`
-    + `<tr><td class="lvr2-k" style="white-space:nowrap">✍️ 순 글자수</td><td style="text-align:right" class="vv"><b>${fTok(cc.withoutJsx)}</b>자 <span class="mut">(JSX·HTML 제외)</span></td></tr>`
+    + `<tr><td class="lvr2-k" style="white-space:nowrap;vertical-align:top">⌨ 순 글자수</td><td style="text-align:right" class="vv"><b>${fTok(cc.withoutJsx)}</b>자<div class="mut" style="font-size:11px;margin-top:1px">(JSX·HTML 제외)</div></td></tr>`
     + `</table><div class="lvr2-dash"></div>`;
 
   if (!g) {
