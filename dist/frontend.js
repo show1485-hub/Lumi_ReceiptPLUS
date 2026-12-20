@@ -468,9 +468,18 @@ function activeText(m) {
   if (m && Array.isArray(m.swipes) && m.swipes[m.swipe_id] != null) return String(m.swipes[m.swipe_id]);
   return String((m && m.content) || '');
 }
+function stripNonRp(text) {
+  return String(text)
+    .replace(/```[\s\S]*?```/g, '')                      // fenced code blocks (jsx/html/any lang)
+    .replace(/~~~[\s\S]*?~~~/g, '')                       // alt fenced code blocks
+    .replace(/<!--[\s\S]*?-->/g, '')                      // html comments
+    .replace(/<(style|script)[\s\S]*?<\/\1\s*>/gi, '')    // style/script incl. contents
+    .replace(/<\/?[a-zA-Z][^>]*>/g, '');                  // remaining html/jsx tags (keep inner prose)
+}
 function charCounts(m) {
   const text = activeText(m);
-  const stripped = text.replace(/```(?:jsx|tsx|react)[\s\S]*?```/gi, '');
+  const stripped = stripNonRp(text);
+  // withJsx = total (everything), withoutJsx = net RP text only
   return { withJsx: [...text].length, withoutJsx: [...stripped].length };
 }
 
@@ -575,10 +584,10 @@ function render(root, ctx, fx) {
   const badge = flexed ? `<span class="lvr2-badge">⚡FLEX</span>` : '';
   let html = head
     + `<div class="lvr2-pill"><span class="lvr2-k">✦ 모델</span><span style="display:flex;align-items:center;gap:9px;min-width:0"><b style="font-size:17px;color:#2f2548;overflow-wrap:anywhere">${modelName}</b>${badge}</span></div>`
-    + `<table><tr><td class="lvr2-k" style="vertical-align:top;white-space:nowrap">📄 글자수</td><td style="text-align:right" class="vv">`
-    + `<div><b>${fTok(cc.withoutJsx)}자</b> <span class="mut">(JSX 제외)</span></div>`
-    + `<div><b>${fTok(cc.withJsx)}자</b> <span class="mut">(JSX 포함)</span></div>`
-    + `</td></tr></table><div class="lvr2-dash"></div>`;
+    + `<table>`
+    + `<tr><td class="lvr2-k" style="white-space:nowrap">📄 총 글자수</td><td style="text-align:right" class="vv"><b>${fTok(cc.withJsx)}</b>자</td></tr>`
+    + `<tr><td class="lvr2-k" style="white-space:nowrap">✍️ 순 글자수</td><td style="text-align:right" class="vv"><b>${fTok(cc.withoutJsx)}</b>자 <span class="mut">(JSX·HTML 제외)</span></td></tr>`
+    + `</table><div class="lvr2-dash"></div>`;
 
   if (!g) {
     html += `<div class="lvr2-note">이 응답의 토큰 사용량 정보가 아직 없어요 (생성 완료 후 표시)</div>`;

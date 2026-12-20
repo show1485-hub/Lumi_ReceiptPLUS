@@ -1,9 +1,9 @@
 {
-  "version": "0.7.4",
+  "version": "0.7.5",
   "name": "토큰 영수증 (new)",
   "identifier": "lv_receipt_v2",
   "author": "show1485-hub",
-  "description": "사용된 모델의 실시간 단가로 메시지 비용을 계산하는 영수증. 입력·출력·추론 토큰별 USD, flex 모델 자동 할인, 총액 USD+KRW(실시간 환율), 글자 수(JSX 제외/포함). 단가 엔진은 Token Cost Receipt(원작 minikkeuen) 기반.",
+  "description": "사용된 모델의 실시간 단가로 메시지 비용을 계산하는 영수증. 입력·출력·추론 토큰별 USD, flex 모델 자동 할인, 총액 USD+KRW(실시간 환율), 글자 수(총 글자수 / 순 글자수 — JSX·HTML 제외한 RP 글자수). 단가 엔진은 Token Cost Receipt(원작 minikkeuen) 기반.",
   "permissions": [],
   "entry_backend": "dist/backend.js",
   "entry_frontend": "dist/frontend.js",
